@@ -2,11 +2,11 @@
 // アプリ用 単価ファイル（客出し単価＋暗号化した原価）
 // ※ tools/build_prices.py（Excelから）または アプリの原価マスター画面から生成します。
 //    手で直さないでください。原価は合言葉がないと読めません。
-//    生成日: 2026-12-18
+//    生成日: 2026-12-21
 // ============================================================
 window.PRICE_TABLE = {
- "version": 6,
- "generatedAt": "2026-12-18",
+ "version": 7,
+ "generatedAt": "2026-12-21",
  "settings": {
   "company": "株式会社ワイケイアート",
   "companyInfo": "",
@@ -14,7 +14,7 @@ window.PRICE_TABLE = {
   "taxRate": 10.0,
   "defaultNote": "※本書は現地調査時の概算見積です。詳細調査・商品選定後に正式見積をご提出します。\n※解体後に下地の腐食等が見つかった場合、別途費用が発生することがあります。"
  },
- "marginTarget": 17.0,
+ "marginTarget": 15.0,
  "items": {
   "floor_over": {
    "name": "フローリング増し張り",
@@ -31,13 +31,13 @@ window.PRICE_TABLE = {
    "name": "クロス張替え",
    "unit": "㎡",
    "qtyFrom": "cloth",
-   "price": 0
+   "price": 1200
   },
   "cf": {
    "name": "クッションフロア張替え",
    "unit": "㎡",
    "qtyFrom": "floor",
-   "price": 0
+   "price": 1200
   },
   "habaki": {
    "name": "巾木交換",
@@ -259,7 +259,7 @@ window.PRICE_TABLE = {
   "ext_wall_roof": {
    "name": "外壁・屋根塗装（足場込）",
    "unit": "一式",
-   "price": 542200
+   "price": 600000
   },
   "ext_wash": {
    "name": "高圧洗浄のみ（足場込）",
@@ -400,7 +400,7 @@ window.PRICE_TABLE = {
   "od_board": {
    "name": "石膏ボード",
    "unit": "枚",
-   "price": 0
+   "price": 500
   },
   "od_insul": {
    "name": "断熱材",
@@ -455,7 +455,7 @@ window.PRICE_TABLE = {
   "od_jk_pump": {
    "name": "浄化槽 汲み取り",
    "unit": "一式",
-   "price": 0
+   "price": 53000
   },
   "od_jk_clean": {
    "name": "浄化槽 清掃・点検",
@@ -475,7 +475,7 @@ window.PRICE_TABLE = {
   "od_carp": {
    "name": "大工手間",
    "unit": "人工",
-   "price": 0
+   "price": 29500
   },
   "od_interior": {
    "name": "内装手間",
@@ -505,47 +505,47 @@ window.PRICE_TABLE = {
   "sb_toilet": {
    "name": "トイレ交換工事",
    "unit": "台",
-   "price": 21700
+   "price": 21200
   },
   "sb_wash": {
    "name": "化粧台交換工事",
    "unit": "台",
-   "price": 21700
+   "price": 23600
   },
   "sb_laundry_drain": {
    "name": "洗濯排水（材工）",
    "unit": "個",
-   "price": 6100
+   "price": 4800
   },
   "sb_laundry_faucet": {
    "name": "洗濯水栓（材工）",
    "unit": "個",
-   "price": 10900
+   "price": 8900
   },
   "sb_kitchen_asm": {
    "name": "キッチン組み立て",
    "unit": "台",
-   "price": 42200
+   "price": 47100
   },
   "sb_bath_pipe": {
    "name": "浴室交換に伴う配管工事",
    "unit": "一式",
-   "price": 36200
+   "price": 47100
   },
   "sb_kitchen_pipe": {
    "name": "キッチン交換に伴う配管工事",
    "unit": "一式",
-   "price": 30200
+   "price": 29500
   },
   "sb_heater": {
    "name": "給湯器交換工事",
    "unit": "台",
-   "price": 27800
+   "price": 23600
   },
   "sb_bath_doma": {
    "name": "浴室土間打ち",
    "unit": "一式",
-   "price": 48200
+   "price": 41200
   },
   "sb_opt_kitchen_move": {
    "name": "【オプション】キッチン位置変えの配管工事（追加）",
@@ -570,12 +570,12 @@ window.PRICE_TABLE = {
   "dk_circuit_bathfan": {
    "name": "専用回路（浴室換気扇用）※分電盤まで近い場合",
    "unit": "一式",
-   "price": 18100
+   "price": 11800
   },
   "dk_circuit_ac": {
    "name": "専用回路（エアコンコンセントが無い部屋）",
    "unit": "箇所",
-   "price": 21700
+   "price": 11800
   },
   "dk_tv": {
    "name": "TVコンセント新設・位置替え",
@@ -631,18 +631,18 @@ window.PRICE_TABLE = {
    "name": "【フル】設備工事 一式",
    "unit": "一式",
    "note": "トイレ交換・化粧台交換・洗濯排水・洗濯水栓・キッチン組み立て・浴室/キッチン交換の配管・給湯器交換・浴室土間打ち。オプション（キッチン位置変え・浴室拡張のハツリ）は別",
-   "price": 244600
+   "price": 246500
   },
   "dk_full": {
    "name": "【フル】電気工事 一式",
    "unit": "一式",
    "note": "コンセント・スイッチ交換、分電盤交換、照明交換、水回りの配線・ダクト工事、スリーブ交換、エアコン・TV各部屋配線",
-   "price": 277200
+   "price": 270600
   },
   "kc_same": {
    "name": "キッチン交換（位置そのまま）",
    "unit": "一式",
-   "price": 72300
+   "price": 76500
   },
   "kc_move": {
    "name": "キッチン交換（位置が変わる）",
@@ -652,17 +652,17 @@ window.PRICE_TABLE = {
   "wc_swap": {
    "name": "トイレ交換",
    "unit": "台",
-   "price": 21700
+   "price": 21200
   },
   "ub_from_zairai": {
    "name": "浴室交換（既存が在来）",
    "unit": "一式",
-   "price": 84400
+   "price": 88300
   },
   "ub_from_ub": {
    "name": "浴室交換（既存がユニットバス）",
    "unit": "一式",
-   "price": 36200
+   "price": 47100
   },
   "ub_expand": {
    "name": "浴室拡張（基礎ハツリなど）",
@@ -672,7 +672,7 @@ window.PRICE_TABLE = {
   "ws_same": {
    "name": "化粧台交換（その場で交換）",
    "unit": "台",
-   "price": 21700
+   "price": 23600
   },
   "ws_move": {
    "name": "化粧台交換（位置替えあり）",
@@ -732,14 +732,16 @@ window.PRICE_TABLE = {
    "price": 0
   },
   "wa_yo_shin": {
-   "name": "和室→洋室化（既存が真壁）",
+   "name": "和室→洋室化（真壁のまま・ベニヤ仕上げ） ※要確認",
    "unit": "一式",
-   "price": 207300
+   "price": 104100,
+   "note": "※要確認：4mmベニヤ代が未計上（単価未定のため0円で計算）。ベニヤ単価が決まり次第更新"
   },
   "wa_yo_o": {
-   "name": "和室→洋室化（既存が大壁）",
+   "name": "和室→洋室化（大壁にする・ボード仕上げ） ※要確認",
    "unit": "一式",
-   "price": 0
+   "price": 146700,
+   "note": "※要確認：4mmベニヤ代が未計上（単価未定のため0円で計算）。ベニヤ単価が決まり次第更新"
   },
   "st_tesuri": {
    "name": "階段 手すり",
@@ -760,6 +762,36 @@ window.PRICE_TABLE = {
    "name": "階段 ノンスリップ",
    "unit": "一式",
    "price": 0
+  },
+  "sb_onetouch": {
+   "name": "ワンタッチ水栓交換",
+   "unit": "箇所",
+   "price": 3600
+  },
+  "dk_fan_new": {
+   "name": "換気扇新設",
+   "unit": "箇所",
+   "price": 9500
+  },
+  "gas_lp": {
+   "name": "LPガス（ガスむすび：キッチン・UB）",
+   "unit": "一式",
+   "price": 47100
+  },
+  "cl_house": {
+   "name": "クリーニング（1棟）",
+   "unit": "棟",
+   "price": 105900
+  },
+  "pt_inner": {
+   "name": "内部塗装（1棟）",
+   "unit": "棟",
+   "price": 58900
+  },
+  "od_jk_blower": {
+   "name": "浄化槽ブロワ交換",
+   "unit": "棟",
+   "price": 21200
   }
  },
  "common": [
@@ -858,7 +890,8 @@ window.PRICE_TABLE = {
    "full": "sb_full",
    "fullKeeps": [
     "sb_opt_kitchen_move",
-    "sb_opt_bath_hatsuri"
+    "sb_opt_bath_hatsuri",
+    "sb_onetouch"
    ],
    "items": [
     "sb_full",
@@ -872,7 +905,8 @@ window.PRICE_TABLE = {
     "sb_heater",
     "sb_bath_doma",
     "sb_opt_kitchen_move",
-    "sb_opt_bath_hatsuri"
+    "sb_opt_bath_hatsuri",
+    "sb_onetouch"
    ]
   },
   {
@@ -882,7 +916,8 @@ window.PRICE_TABLE = {
    "note": "【フル】を押すと、個別の項目は自動で外れます（オプションは一緒に選べます）",
    "full": "dk_full",
    "fullKeeps": [
-    "dk_opt_bath_hole"
+    "dk_opt_bath_hole",
+    "dk_fan_new"
    ],
    "items": [
     "dk_full",
@@ -899,7 +934,28 @@ window.PRICE_TABLE = {
     "dk_intercom",
     "dk_heater_remote",
     "dk_panel",
-    "dk_light"
+    "dk_light",
+    "dk_fan_new"
+   ]
+  },
+  {
+   "id": "gas",
+   "name": "ガス工事",
+   "icon": "🔥",
+   "note": "最初に都市ガスかLPガスかを確認。LPガスのときだけ選びます（キッチン・UBのガスむすび）。都市ガスなら選びません",
+   "items": [
+    "gas_lp"
+   ]
+  },
+  {
+   "id": "sonota",
+   "name": "クリーニング・塗装・その他",
+   "icon": "🧹",
+   "items": [
+    "cl_house",
+    "pt_inner",
+    "od_jk_pump",
+    "od_jk_blower"
    ]
   }
  ],
@@ -1182,8 +1238,8 @@ window.PRICE_TABLE = {
      ],
      "labels": {
       "tatami_omote": "表替え（和室残し）",
-      "wa_yo_shin": "洋室化（既存が真壁）",
-      "wa_yo_o": "洋室化（既存が大壁）"
+      "wa_yo_shin": "洋室化（真壁のまま）※要確認",
+      "wa_yo_o": "洋室化（大壁にする）※要確認"
      }
     },
     {
@@ -1201,7 +1257,7 @@ window.PRICE_TABLE = {
      }
     }
    ],
-   "note": "真壁＝柱が壁の表面に見えている。大壁＝柱が壁の中に隠れている"
+   "note": "既存は基本「真壁」（柱が壁の表面に見えている）。洋室化は、施工後に真壁のまま（ベニヤ仕上げ）にするか、大壁（柱を隠してボード仕上げ）にするかを選びます"
   },
   {
    "id": "stairs",
@@ -1309,7 +1365,10 @@ window.PRICE_TABLE = {
     "od_jk_pump",
     "od_jk_clean",
     "od_jk_remove",
-    "od_sewer"
+    "od_sewer",
+    "sb_onetouch",
+    "gas_lp",
+    "od_jk_blower"
    ]
   },
   {
@@ -1337,7 +1396,8 @@ window.PRICE_TABLE = {
     "od_fan",
     "od_intercom",
     "od_antenna",
-    "od_aircon"
+    "od_aircon",
+    "dk_fan_new"
    ]
   },
   {
@@ -1382,7 +1442,8 @@ window.PRICE_TABLE = {
    "id": "t06",
    "name": "クリーニング",
    "items": [
-    "window_clean"
+    "window_clean",
+    "cl_house"
    ]
   },
   {
@@ -1397,7 +1458,8 @@ window.PRICE_TABLE = {
     "ext_wall_roof",
     "ext_wash",
     "aku",
-    "od_paint"
+    "od_paint",
+    "pt_inner"
    ]
   },
   {
