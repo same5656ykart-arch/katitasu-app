@@ -214,14 +214,23 @@
   body.cost .costonly { display: block !important; }
   body.cost .costonly.inl { display: inline-block !important; }
   #btnCost.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .cm { display: grid; grid-template-columns: 1fr 86px 86px 54px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .cm { padding: 8px 0 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .cm .cm-t { font-weight: 600; }
+  .cm .g { font-size: 11px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .cm .cm-bd { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .cm .cm-bd .wide { grid-column: 1 / -1; }
+  .cm .cm-r { display: grid; grid-template-columns: 1fr 1fr 70px; gap: 6px; margin-top: 6px; align-items: end; }
+  .cm .lb { display: block; font-size: 11px; color: var(--muted); }
+  .cm .lb .lab { display: flex; align-items: center; gap: 3px; margin-top: 2px; white-space: nowrap; }
+  .cm .lb .lab input { min-width: 0; }
+  .cm .lb .lab .bd_days { flex: 0 0 72px; } .cm .lb .lab .bd_rate { flex: 1 1 90px; }
   .cm input { padding: 6px 6px; text-align: right; font-size: 14px; }
-  .cm .g { font-size: 11px; color: var(--muted); }
-  .cm .pct { text-align: right; font-size: 12px; }
+  .cm input.c[readonly] { background: #eef2f5; color: #445; }
+  .cm .labor { font-size: 12px; color: #b85a12; white-space: nowrap; }
+  .cm .pct { text-align: right; font-size: 12px; padding-bottom: 8px; }
   .cm .pct.manual { color: var(--accent); }
   .cm .pct.low { color: var(--danger); font-weight: 700; }
-  .cm-head { display: grid; grid-template-columns: 1fr 86px 86px 54px; gap: 6px; font-size: 11px; color: var(--muted); padding: 4px 0; }
-  .cm-head span { text-align: right; } .cm-head span:first-child { text-align: left; }
+  .cm .cn { margin-top: 6px; padding: 4px 6px; font-size: 12px; text-align: left; }
   .cm-cat { font-weight: 700; color: var(--primary); margin: 12px 0 2px; font-size: 13px; }
   .profit { background: #fff6e8; border: 1px solid #f3cf9a; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
   .profit .tr { display: flex; justify-content: space-between; padding: 3px 0; }
@@ -340,7 +349,7 @@
       <button class="bigbtn" id="goOut" type="button"><span class="bi">🏘️</span><span class="bt">外部工事<small>外壁塗装・外構</small></span><span class="ba" id="homeOut"></span><span class="bc">›</span></button>
       <div class="hint" style="text-align:center;margin-top:6px">カチタスに言われた工事を、タップしていくだけで見積ができます。</div>
       <a class="btn sec" id="guideLink" href="guide.html" style="margin-top:14px;text-decoration:none">📖 使い方ガイドを見る</a>
-      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1218-2036"></span> <a href="#" id="btnReload">最新版に更新</a></div>
+      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1222-1"></span> <a href="#" id="btnReload">最新版に更新</a></div>
     </section>
 
     <!-- 内部工事 -->
@@ -420,13 +429,12 @@
       </div>
       <div class="card costonly" id="costMasterCard">
         <h2>原価マスター（管理者）</h2>
-        <div class="hint" style="margin-bottom:10px">原価を入れると、目標粗利率になる客出し単価（税抜・100円単位切り上げ）が自動で入ります。客出しを手で直すとその項目は「手動」になり、自動計算されなくなります（「自動に戻す」で復帰）。</div>
+        <div class="hint" style="margin-bottom:10px">原価は「人工（人数×単価）」「材料費」「施工費（業者に払う金額・材工共）」に分けて入れると、原価合計が自動で入ります。分けない項目は原価合計だけ入れてもOKです。原価を入れると、目標粗利率になる客出し単価（税抜・100円単位切り上げ）が自動で入ります。客出しを手で直すとその項目は「手動」になり、自動計算されなくなります（「自動に戻す」で復帰）。人工の単価が空のときは 25,000円（大工）で計算します。</div>
         <div class="row2" style="align-items:end">
           <label class="f"><span>目標粗利率（%）</span><input id="cm_margin" type="number" inputmode="decimal" min="0" max="90" step="0.5"></label>
           <button class="btn sec" id="cm_recalc" type="button" style="margin-bottom:12px">全項目を再計算</button>
         </div>
         <input id="cm_search" placeholder="項目名で絞り込み" style="margin-bottom:8px">
-        <div class="cm-head"><span>項目</span><span>原価</span><span>客出し</span><span>粗利</span></div>
         <div id="costMaster"></div>
         <div class="hint" style="margin:10px 0">※ 粗利率 = （客出し − 原価）÷ 客出し。編集内容はこの端末に自動保存されます。<br>※ 全員のアプリに反映するには「公開用ファイルを書き出す」で出たファイルを管理者（Claude）に渡してください。</div>
         <div class="btn-row">
@@ -457,7 +465,7 @@
 
 <div id="sheet"></div>
 
-<script src="prices.js?v=1221-2"></script>
+<script src="prices.js?v=1222-1"></script>
 <script>
 (function () {
   'use strict';
@@ -615,9 +623,10 @@
       itemIds.forEach((id) => {
         const it = P.items[id]; if (!it) return;
         const l = draft.lines[scope + '|' + id]; if (!l || !l.on) return;
-        const qty = Number(l.qty) || 0, up = unitPrice(it, l, id), cu = itemCost(it, id, l), ov = fullOv(id);
+        const qty = Number(l.qty) || 0, up = unitPrice(it, l, id), cu = itemCost(it, id, l), ov = fullOv(id), bd = itemCostBd(it, id, l);
         const memo = ov ? (ov.keep ? '設備工事フルに含む（増額分のみ）' : '設備工事フルに含む') : (up ? '' : '単価未設定（別途）');
-        rows.push({ name: it.name, trade: tradeOf(id), grade: it.grades ? (l.grade || it.grades[0].name) : '', unit: it.unit, qty, up, amount: qty * up, memo, unset: !ov && !up, costUnit: cu, costAmount: cu == null ? null : qty * cu });
+        rows.push({ name: it.name, trade: tradeOf(id), grade: it.grades ? (l.grade || it.grades[0].name) : '', unit: it.unit, qty, up, amount: qty * up, memo, unset: !ov && !up, costUnit: cu, costAmount: cu == null ? null : qty * cu,
+          costBd: bd && cu != null ? { labor: bd.labor * qty, mat: bd.mat * qty, sub: bd.sub * qty, days: bd.days * qty } : null });
       });
       draft.custom.filter((x) => x.scope === scope).forEach((x) => {
         const qty = Number(x.qty) || 0, up = Number(x.price) || 0, cu = x.cost === '' || x.cost == null ? null : Number(x.cost);
@@ -653,9 +662,15 @@
     const total = pre + tax;
     // 原価モード用：原価合計・粗利（税抜同士で計算）
     let costTotal = 0, missing = 0, unset = 0;
-    sections.forEach((sec) => sec.groups.forEach((g) => g.items.forEach((r) => { if (r.unset) unset++; if (r.costAmount == null) { if (r.amount) missing++; } else costTotal += r.costAmount; })));
+    const bdTot = { labor: 0, mat: 0, sub: 0, none: 0, noneN: 0 }; // 原価の内訳合計（内訳未登録の原価は none に）
+    sections.forEach((sec) => sec.groups.forEach((g) => g.items.forEach((r) => {
+      if (r.unset) unset++;
+      if (r.costAmount == null) { if (r.amount) missing++; return; }
+      costTotal += r.costAmount;
+      if (r.costBd) { bdTot.labor += r.costBd.labor; bdTot.mat += r.costBd.mat; bdTot.sub += r.costBd.sub; } else { bdTot.none += r.costAmount; bdTot.noneN++; }
+    })));
     const profit = pre - costTotal;
-    return { sections, trades, count, inCount, outCount, inSub, outSub, sub, discount, pre, taxRate, tax, total, costTotal, missing, unset, profit, marginRate: pre > 0 ? profit / pre * 100 : 0 };
+    return { sections, trades, count, inCount, outCount, inSub, outSub, sub, discount, pre, taxRate, tax, total, costTotal, missing, unset, profit, marginRate: pre > 0 ? profit / pre * 100 : 0, bdTot };
   }
 
   // ---------- 工事タブ（内部・外部） ----------
@@ -961,6 +976,10 @@
       pb.innerHTML = `<div class="tr"><span>税抜合計</span><span>${yen(r.pre)}</span></div><div class="tr"><span>原価合計（税抜）</span><span>${yen(r.costTotal)}</span></div>
         <div class="tr big"><span>粗利額</span><span>${yen(r.profit)}</span></div>
         <div class="tr big"><span>粗利率</span><span>${fmtPct(r.marginRate)}%</span></div>
+        <div class="tr" style="margin-top:6px"><span>原価の内訳　人工費</span><span>${yen(r.bdTot.labor)}</span></div>
+        <div class="tr"><span>　　　　　　材料費</span><span>${yen(r.bdTot.mat)}</span></div>
+        <div class="tr"><span>　　　　　　施工費（業者）</span><span>${yen(r.bdTot.sub)}</span></div>
+        ${r.bdTot.noneN ? `<div class="tr"><span>　　　　　　内訳未登録（${r.bdTot.noneN}件）</span><span>${yen(r.bdTot.none)}</span></div>` : ''}
         ${r.missing ? `<div class="hint" style="color:var(--danger)">原価が未設定の項目が ${r.missing} 件あります（原価0として計算）</div>` : ''}
         <div class="hint">※ ゴミ出し・ゴミ処分費・諸経費は原価0として計算しています。</div>`;
     } else pb.innerHTML = '';
@@ -974,7 +993,7 @@
       s.groups.forEach((g) => {
         h += `<tr class="cat"><td colspan="3">${esc(g.name)}</td></tr>`;
         g.items.forEach((i) => {
-          const cs = costMode ? `<span class="costline" style="display:block">${yen(i.amount)}　${i.costAmount == null ? '原価 未設定' : '原価 ' + yen(i.costAmount) + '　粗利 ' + fmtPct(marginPct(i.amount, i.costAmount)) + '%'}</span>` : '';
+          const cs = costMode ? `<span class="costline" style="display:block">${yen(i.amount)}　${i.costAmount == null ? '原価 未設定' : '原価 ' + yen(i.costAmount) + '　粗利 ' + fmtPct(marginPct(i.amount, i.costAmount)) + '%'}</span>${i.costAmount != null ? `<span class="costline" style="display:block;font-size:11px">${i.costBd ? '内訳：' + esc(bdText(i.costBd)) : '内訳：未登録（原価マスターで人工・材料費・施工費に分けると出ます）'}</span>` : ''}` : '';
           h += `<tr><td>${esc(i.name)}${i.grade ? `<br><span class="hint">${esc(i.grade)}</span>` : ''}${i.memo ? `<br><span class="hint"${i.unset ? ' style="color:var(--danger)"' : ''}>${esc(i.memo)}</span>` : ''}${cs}</td><td class="r">${i.unit === '一式' ? '一式' : fmtQty(i.qty) + esc(i.unit)}</td><td class="r">${esc(i.trade)}</td></tr>`;
         });
       });
@@ -1094,6 +1113,28 @@
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; const v = c.grades && c.grades[g]; return v == null || v === '' ? null : Number(v); }
     return c.cost == null || c.cost === '' ? null : Number(c.cost);
   }
+  // 原価の内訳（人工・材料費・施工費）。bd = { days, rate, mat, sub }。無い項目は null
+  const BD_RATE = 25000; // 人工単価の初期値（大工 1人工）
+  const bdNum = (v) => (v == null || v === '' ? 0 : Number(v) || 0);
+  const bdHas = (b) => !!b && ['days', 'rate', 'mat', 'sub'].some((k) => b[k] != null && b[k] !== '');
+  function bdParts(b) {
+    if (!bdHas(b)) return null;
+    const days = bdNum(b.days), rate = b.rate == null || b.rate === '' ? BD_RATE : bdNum(b.rate);
+    const labor = days * rate, mat = bdNum(b.mat), sub = bdNum(b.sub);
+    return { days, rate, labor, mat, sub, total: labor + mat + sub };
+  }
+  function itemCostBd(it, id, line) {
+    if (!costs || !costs.items) return null;
+    const ov = fullOv(id);
+    if (ov) { if (!ov.keep) return null; const kc = costs.items[ov.keep]; return kc ? bdParts(kc.bd) : null; }
+    const c = costs.items[id]; if (!c) return null;
+    if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; return bdParts(c.gbd && c.gbd[g]); }
+    return bdParts(c.bd);
+  }
+  const bdText = (b) => { // 見積画面用：0 の区分は省く
+    const L = []; if (b.labor) L.push('人工 ' + yen(b.labor) + (b.days ? '（' + fmtQty(b.days) + '人工）' : '')); if (b.mat) L.push('材料 ' + yen(b.mat)); if (b.sub) L.push('施工 ' + yen(b.sub));
+    return L.length ? L.join('／') : '内訳 0円';
+  };
   function isManual(id, grade) { const m = costs && costs.manual && costs.manual[id]; if (!m) return false; return grade ? !!(m.grades && m.grades[grade]) : !!m.manual; }
   function setManual(id, grade, v) { costs.manual = costs.manual || {}; const m = costs.manual[id] = costs.manual[id] || {}; if (grade) { m.grades = m.grades || {}; m.grades[grade] = v; } else m.manual = v; }
 
@@ -1144,24 +1185,50 @@
       const it = P.items[id]; if (q && !it.name.includes(q)) return;
       const cat = cats[id] || '9 画面に出していない項目';
       if (cat !== lastCat) { const h = document.createElement('div'); h.className = 'cm-cat'; h.textContent = cat; frag.appendChild(h); lastCat = cat; }
-      const rows = it.grades ? it.grades.map((g) => ({ grade: g.name, getPrice: () => g.price, setPrice: (v) => { g.price = v; }, getCost: () => (costs.items[id] && costs.items[id].grades ? costs.items[id].grades[g.name] : null), setCost: (v) => { const c = costs.items[id] = costs.items[id] || {}; c.grades = c.grades || {}; c.grades[g.name] = v; } }))
-                             : [{ grade: '', getPrice: () => it.price, setPrice: (v) => { it.price = v; }, getCost: () => (costs.items[id] ? costs.items[id].cost : null), setCost: (v) => { const c = costs.items[id] = costs.items[id] || {}; c.cost = v; } }];
+      const rec = () => (costs.items[id] = costs.items[id] || {});
+      const rows = it.grades ? it.grades.map((g) => ({ grade: g.name, getPrice: () => g.price, setPrice: (v) => { g.price = v; }, getCost: () => (costs.items[id] && costs.items[id].grades ? costs.items[id].grades[g.name] : null), setCost: (v) => { const c = rec(); c.grades = c.grades || {}; c.grades[g.name] = v; },
+                                                          getBd: () => (costs.items[id] && costs.items[id].gbd ? costs.items[id].gbd[g.name] : null), setBd: (b) => { const c = rec(); c.gbd = c.gbd || {}; if (b) c.gbd[g.name] = b; else delete c.gbd[g.name]; } }))
+                             : [{ grade: '', getPrice: () => it.price, setPrice: (v) => { it.price = v; }, getCost: () => (costs.items[id] ? costs.items[id].cost : null), setCost: (v) => { rec().cost = v; },
+                                  getBd: () => (costs.items[id] ? costs.items[id].bd : null), setBd: (b) => { const c = rec(); if (b) c.bd = b; else delete c.bd; } }];
       rows.forEach((r) => {
         const el = document.createElement('div'); el.className = 'cm';
         const cn = (costs.items[id] && costs.items[id].note) || '';
-        el.innerHTML = `<div>${esc(it.name)}<div class="g">${esc(it.unit)}${r.grade ? ' ・ ' + esc(r.grade) : ''}</div>${r.grade ? '' : `<input class="cn" placeholder="原価の内訳メモ（例：材料3万＋大工2人工5万）" value="${esc(cn)}" style="margin-top:4px;padding:4px 6px;font-size:12px;text-align:left">`}</div><input class="c" type="number" inputmode="numeric" min="0"><input class="s" type="number" inputmode="numeric" min="0"><div class="pct"></div>`;
-        const cnIn = el.querySelector('.cn'); if (cnIn) cnIn.addEventListener('input', () => { const c = costs.items[id] = costs.items[id] || {}; c.note = cnIn.value; persistMaster(); });
-        const cIn = el.querySelector('.c'), sIn = el.querySelector('.s'), pct = el.querySelector('.pct');
+        el.innerHTML = `<div class="cm-t">${esc(it.name)}<span class="g">${esc(it.unit)}${r.grade ? ' ・ ' + esc(r.grade) : ''}</span></div>
+          <div class="cm-bd">
+            <label class="lb wide">人工（人数 × 1人工の単価）<span class="lab"><input class="bd_days" type="number" inputmode="decimal" min="0" step="0.5" placeholder="人数">人 ×<input class="bd_rate" type="number" inputmode="numeric" min="0" placeholder="${BD_RATE}">円<span class="labor"></span></span></label>
+            <label class="lb">材料費<input class="bd_mat" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+            <label class="lb">施工費（業者に払う額）<input class="bd_sub" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+          </div>
+          <div class="cm-r">
+            <label class="lb"><span class="ctot">原価合計</span><input class="c" type="number" inputmode="numeric" min="0"></label>
+            <label class="lb">客出し（税抜）<input class="s" type="number" inputmode="numeric" min="0"></label>
+            <div class="pct"></div>
+          </div>
+          ${r.grade ? '' : `<input class="cn" placeholder="メモ（例：足場10万＋塗装41万）" value="${esc(cn)}">`}`;
+        const cnIn = el.querySelector('.cn'); if (cnIn) cnIn.addEventListener('input', () => { rec().note = cnIn.value; persistMaster(); });
+        const cIn = el.querySelector('.c'), sIn = el.querySelector('.s'), pct = el.querySelector('.pct'), laborEl = el.querySelector('.labor'), ctot = el.querySelector('.ctot');
+        const bdIn = { days: el.querySelector('.bd_days'), rate: el.querySelector('.bd_rate'), mat: el.querySelector('.bd_mat'), sub: el.querySelector('.bd_sub') };
         const show = () => {
           const c = r.getCost(), sp = r.getPrice(); cIn.value = c == null ? '' : c; sIn.value = sp;
+          const b = r.getBd() || {}; Object.keys(bdIn).forEach((k) => { if (document.activeElement !== bdIn[k]) bdIn[k].value = b[k] == null ? '' : b[k]; });
+          const parts = bdParts(b);
+          cIn.readOnly = !!parts; ctot.textContent = parts ? '原価合計（自動）' : '原価合計';
+          laborEl.textContent = parts && parts.days ? '＝ ' + yen(parts.labor) : '';
           const man = isManual(id, r.grade);
           if (c == null) { pct.textContent = '—'; pct.className = 'pct'; }
-          else { const m = marginPct(sp, c); pct.innerHTML = fmtPct(m) + '%' + (man ? '<br><a href="#" class="auto" style="font-size:11px">自動に戻す</a>' : ''); pct.className = 'pct' + (man ? ' manual' : '') + (m < marginTarget - 0.05 ? ' low' : ''); }
+          else { const m = marginPct(sp, c); pct.innerHTML = '粗利 ' + fmtPct(m) + '%' + (man ? '<br><a href="#" class="auto" style="font-size:11px">自動に戻す</a>' : ''); pct.className = 'pct' + (man ? ' manual' : '') + (m < marginTarget - 0.05 ? ' low' : ''); }
           const a = pct.querySelector('.auto'); if (a) a.addEventListener('click', (e) => { e.preventDefault(); setManual(id, r.grade, false); const cc = r.getCost(); if (cc != null) r.setPrice(calcSell(cc)); show(); persistMaster(); });
         };
-        cIn.addEventListener('input', () => { const v = cIn.value === '' ? null : Number(cIn.value); r.setCost(v); if (v != null && !isManual(id, r.grade)) r.setPrice(calcSell(v)); show(); persistMaster(); });
+        const applyCost = (v) => { r.setCost(v); if (v != null && !isManual(id, r.grade)) r.setPrice(calcSell(v)); show(); persistMaster(); };
+        cIn.addEventListener('input', () => { if (cIn.readOnly) return; applyCost(cIn.value === '' ? null : Number(cIn.value)); });
+        Object.keys(bdIn).forEach((k) => bdIn[k].addEventListener('input', () => {
+          const b = Object.assign({}, r.getBd() || {}); if (bdIn[k].value === '') delete b[k]; else b[k] = Number(bdIn[k].value);
+          const parts = bdParts(b);
+          if (!parts) { r.setBd(null); show(); persistMaster(); return; } // 全部空に戻したら内訳なし（合計は残す）
+          r.setBd(b); applyCost(parts.total);
+        }));
         sIn.addEventListener('input', () => { const v = Number(sIn.value) || 0; r.setPrice(v); setManual(id, r.grade, true); show(); persistMaster(); });
-        [cIn, sIn].forEach((inp) => inp.addEventListener('change', () => { renderIn(); renderOut(); refreshTotals(); }));
+        [cIn, sIn, bdIn.days, bdIn.rate, bdIn.mat, bdIn.sub].forEach((inp) => inp.addEventListener('change', () => { renderIn(); renderOut(); refreshTotals(); }));
         show(); frag.appendChild(el);
       });
     });
