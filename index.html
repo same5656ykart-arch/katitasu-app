@@ -349,7 +349,7 @@
       <button class="bigbtn" id="goOut" type="button"><span class="bi">🏘️</span><span class="bt">外部工事<small>外壁塗装・外構</small></span><span class="ba" id="homeOut"></span><span class="bc">›</span></button>
       <div class="hint" style="text-align:center;margin-top:6px">カチタスに言われた工事を、タップしていくだけで見積ができます。</div>
       <a class="btn sec" id="guideLink" href="guide.html" style="margin-top:14px;text-decoration:none">📖 使い方ガイドを見る</a>
-      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1222-1"></span> <a href="#" id="btnReload">最新版に更新</a></div>
+      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1222-2"></span> <a href="#" id="btnReload">最新版に更新</a></div>
     </section>
 
     <!-- 内部工事 -->
@@ -465,7 +465,7 @@
 
 <div id="sheet"></div>
 
-<script src="prices.js?v=1222-1"></script>
+<script src="prices.js?v=1222-2"></script>
 <script>
 (function () {
   'use strict';
@@ -1131,9 +1131,9 @@
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; return bdParts(c.gbd && c.gbd[g]); }
     return bdParts(c.bd);
   }
-  const bdText = (b) => { // 見積画面用：0 の区分は省く
-    const L = []; if (b.labor) L.push('人工 ' + yen(b.labor) + (b.days ? '（' + fmtQty(b.days) + '人工）' : '')); if (b.mat) L.push('材料 ' + yen(b.mat)); if (b.sub) L.push('施工 ' + yen(b.sub));
-    return L.length ? L.join('／') : '内訳 0円';
+  const bdText = (b) => { // 見積画面用：人工は0でも出す。材料・施工は0なら省く
+    const L = ['人工 ' + yen(b.labor) + (b.days ? '（' + fmtQty(b.days) + '人工）' : '')]; if (b.mat) L.push('材料 ' + yen(b.mat)); if (b.sub) L.push('施工 ' + yen(b.sub));
+    return L.join('／');
   };
   function isManual(id, grade) { const m = costs && costs.manual && costs.manual[id]; if (!m) return false; return grade ? !!(m.grades && m.grades[grade]) : !!m.manual; }
   function setManual(id, grade, v) { costs.manual = costs.manual || {}; const m = costs.manual[id] = costs.manual[id] || {}; if (grade) { m.grades = m.grades || {}; m.grades[grade] = v; } else m.manual = v; }
@@ -1213,7 +1213,8 @@
           const b = r.getBd() || {}; Object.keys(bdIn).forEach((k) => { if (document.activeElement !== bdIn[k]) bdIn[k].value = b[k] == null ? '' : b[k]; });
           const parts = bdParts(b);
           cIn.readOnly = !!parts; ctot.textContent = parts ? '原価合計（自動）' : '原価合計';
-          laborEl.textContent = parts && parts.days ? '＝ ' + yen(parts.labor) : '';
+          laborEl.textContent = parts ? '＝ ' + yen(parts.labor) : '';
+          bdIn.rate.placeholder = parts && parts.days ? String(BD_RATE) : '0'; // 人数が空・0のときは単価も 0 と見せる
           const man = isManual(id, r.grade);
           if (c == null) { pct.textContent = '—'; pct.className = 'pct'; }
           else { const m = marginPct(sp, c); pct.innerHTML = '粗利 ' + fmtPct(m) + '%' + (man ? '<br><a href="#" class="auto" style="font-size:11px">自動に戻す</a>' : ''); pct.className = 'pct' + (man ? ' manual' : '') + (m < marginTarget - 0.05 ? ' low' : ''); }
