@@ -349,7 +349,7 @@
       <button class="bigbtn" id="goOut" type="button"><span class="bi">🏘️</span><span class="bt">外部工事<small>外壁塗装・外構</small></span><span class="ba" id="homeOut"></span><span class="bc">›</span></button>
       <div class="hint" style="text-align:center;margin-top:6px">カチタスに言われた工事を、タップしていくだけで見積ができます。</div>
       <a class="btn sec" id="guideLink" href="guide.html" style="margin-top:14px;text-decoration:none">📖 使い方ガイドを見る</a>
-      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1224-1"></span> <a href="#" id="btnReload">最新版に更新</a></div>
+      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1224-2"></span> <a href="#" id="btnReload">最新版に更新</a></div>
     </section>
 
     <!-- 内部工事 -->
@@ -378,6 +378,7 @@
           <div class="hint">※ 工種ごとの金額・小計は税抜です。</div>
           <div class="hint" id="unsetNote" style="color:var(--danger)"></div>
           <div class="profit costonly" id="profitBox"></div>
+          <div class="costonly" style="margin-top:8px"><button class="btn sec" id="est_xlsx" type="button" style="width:100%">📊 この見積の原価内訳を Excel で出す（A4横・社内用）</button></div>
         </div>
         <details id="detailBox" style="margin-top:12px"><summary style="cursor:pointer;color:var(--primary);font-weight:700;padding:6px 0">選んだ工事の一覧を見る</summary><div id="sumWrap" style="margin-top:6px"></div></details>
         <label class="f" style="margin-top:12px"><span>見積書に載せる備考</span><textarea id="f_note"></textarea></label>
@@ -437,6 +438,7 @@
         <input id="cm_search" placeholder="項目名で絞り込み" style="margin-bottom:8px">
         <div id="costMaster"></div>
         <div class="hint" style="margin:10px 0">※ 粗利率 = （客出し − 原価）÷ 客出し。編集内容はこの端末に自動保存されます。<br>※ 全員のアプリに反映するには「公開用ファイルを書き出す」で出たファイルを管理者（Claude）に渡してください。</div>
+        <div class="btn-row"><button class="btn sec" id="cm_xlsx" type="button" style="grid-column:1/-1">📊 原価一覧を Excel で出す（A4横・社内用）</button></div>
         <div class="btn-row">
           <button class="btn" id="cm_export" type="button">📤 公開用ファイルを書き出す</button>
           <button class="btn sec" id="cm_copy" type="button">📋 公開用データをコピー</button>
@@ -465,7 +467,8 @@
 
 <div id="sheet"></div>
 
-<script src="prices.js?v=1224-1"></script>
+<script src="xlsxmini.js?v=1224-2"></script>
+  <script src="prices.js?v=1224-2"></script>
 <script>
 (function () {
   'use strict';
@@ -1132,7 +1135,7 @@
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; const v = c.grades && c.grades[g]; return v == null || v === '' ? null : Number(v); }
     if (c.cost == null || c.cost === '') return null;
     const f = scaleT(it, room);
-    if (f != null && f !== 1) { const b = bdParts(c.bd); return b ? b.labor + b.sub + b.mat * f : Number(c.cost) * f; } // 内訳が無ければ全額を比例
+    if (f != null && f !== 1) { const b = bdParts(c.bd); return Math.round(b ? b.labor + b.sub + b.mat * f : Number(c.cost) * f); } // 内訳が無ければ全額を比例。円未満は四捨五入
     return Number(c.cost);
   }
   // 原価の内訳（人工・材料費・施工費）。bd = { days, rate, mat, sub }。無い項目は null
@@ -1152,7 +1155,7 @@
     const c = costs.items[id]; if (!c) return null;
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; return bdParts(c.gbd && c.gbd[g]); }
     const b = bdParts(c.bd), f = scaleT(it, room);
-    if (b && f != null && f !== 1) { const mat = b.mat * f; return Object.assign({}, b, { mat, total: b.labor + b.sub + mat }); }
+    if (b && f != null && f !== 1) { const mat = Math.round(b.mat * f); return Object.assign({}, b, { mat, total: b.labor + b.sub + mat }); }
     return b;
   }
   const bdText = (b) => { // 見積画面用：人工は0でも出す。材料・施工は0なら省く
@@ -1274,6 +1277,92 @@
     out.costEnc = await encryptJSON({ items: costs.items, manual: costs.manual }, passphrase);
     return '// ============================================================\n// アプリ用 単価ファイル（客出し単価＋暗号化した原価）\n// ※ アプリの「原価マスター」画面から書き出したものです。手で直さないでください。\n// ※ 原価は合言葉がないと読めません。\n// 生成日: ' + out.generatedAt + '\n// ============================================================\nwindow.PRICE_TABLE = ' + JSON.stringify(out, null, 1) + ';\n';
   }
+  // ---------- Excel 書き出し（社内用。A4横・幅に合わせて1ページ、見出し行を各ページに印刷） ----------
+  const xlsxSafe = (t) => String(t || '').replace(/[\\/:*?"<>|]/g, '_').trim();
+  const today = () => new Date().toISOString().slice(0, 10);
+  function exportCostMasterXlsx() {
+    if (!costMode || !costs) { alert('原価ONにしてから書き出してください'); return; }
+    const cats = catOf(); let lastCat = '';
+    const order = Object.keys(P.items).sort((a, b) => (cats[a] || '9').localeCompare(cats[b] || '9', 'ja'));
+    const rows = [];
+    rows.push([{ v: '原価一覧（社外秘）', s: 'title' }]);
+    rows.push([{ v: `作成 ${today()}　目標粗利率 ${marginTarget}%　単価データ version ${P.version || ''}（${P.generatedAt || ''}）　客出しは税抜・100円単位切り上げ`, s: 'sub' }]);
+    rows.push([]);
+    const H = ['', '工事項目', 'グレード', '単位', '人工（人数）', '人工単価', '人工費', '材料費', '施工費', '原価合計', '客出し（税抜）', '粗利率', '手動', 'メモ'];
+    rows.push(H.map((h) => ({ v: h, s: 'head' })));
+    const headRow = rows.length;
+    let n = 0;
+    order.forEach((id) => {
+      const it = P.items[id], cat = cats[id] || '9 画面に出していない項目', rec = costs.items[id] || {};
+      if (cat !== lastCat) { rows.push([{ v: cat.replace(/^\d /, ''), s: 'cat' }]); lastCat = cat; }
+      const lines = it.grades ? it.grades.map((g) => ({ grade: g.name, price: g.price, cost: rec.grades ? rec.grades[g.name] : null, bd: rec.gbd ? rec.gbd[g.name] : null })) : [{ grade: '', price: it.price, cost: rec.cost, bd: rec.bd }];
+      lines.forEach((ln) => {
+        const c = ln.cost == null || ln.cost === '' ? null : Number(ln.cost), b = bdParts(ln.bd), man = isManual(id, ln.grade);
+        const nm = it.name + (it.scale ? `（${it.scale.base || 6}帖基準・材料は帖数で比例）` : '');
+        rows.push([
+          { v: '', s: 'text' }, { v: nm, s: 'textWrap' }, { v: ln.grade, s: 'text' }, { v: it.unit, s: 'text' },
+          { v: b && b.days ? b.days : '', s: 'num' }, { v: b && b.days ? b.rate : '', s: 'num' }, { v: b ? b.labor : '', s: 'num' }, { v: b ? b.mat : '', s: 'num' }, { v: b ? b.sub : '', s: 'num' },
+          { v: c == null ? '未設定' : c, s: 'num' }, { v: Number(ln.price) || 0, s: 'num' }, { v: c == null || !ln.price ? '' : marginPct(ln.price, c) / 100, s: 'pct' },
+          { v: man ? '手動' : '', s: 'text' }, { v: ln.grade ? '' : rec.note || '', s: 'textWrap' },
+        ]); n++;
+      });
+    });
+    rows.push([]);
+    rows.push([{ v: '※ 人工単価が空の項目は 25,000円（大工1人工）で計算しています。「手動」は客出しを手で決めた項目（原価から自動計算していません）。', s: 'note' }]);
+    rows.push([{ v: '※ 内訳（人工・材料費・施工費）が空の項目は、原価合計だけを登録しています。', s: 'note' }]);
+    const blob = XlsxMini.build({ sheets: [{ name: '原価一覧', rows, headerText: `原価一覧（社外秘）　${settings.company || ''}`, headerRight: today(),
+      cols: [{ w: 2 }, { w: 40 }, { w: 12 }, { w: 6 }, { w: 9 }, { w: 9 }, { w: 10 }, { w: 10 }, { w: 10 }, { w: 11 }, { w: 12 }, { w: 8 }, { w: 6 }, { w: 36 }],
+      pageSetup: { orientation: 'landscape' }, printTitleRows: [headRow, headRow], freezeRow: headRow }] });
+    XlsxMini.download(blob, `原価一覧_${today()}.xlsx`); toast(`原価一覧 ${n} 行を書き出しました`);
+  }
+  function exportEstimateXlsx() {
+    if (!costMode || !costs) { alert('原価ONにしてから書き出してください'); return; }
+    const r = compute(), st = draft.site, d = st.date ? st.date.replace(/-/g, '/') : '';
+    const rows = [];
+    rows.push([{ v: `原価内訳（社外秘）　${st.site || '物件名未入力'}`, s: 'title' }]);
+    rows.push([{ v: `お客様：${st.cust || ''}　住所：${st.addr || ''}　見積日：${d}　担当：${st.staff || ''}${st.kt ? '　カチタス担当：' + st.kt : ''}　目標粗利率 ${marginTarget}%　作成 ${today()}`, s: 'sub' }]);
+    rows.push([]);
+    const H = ['場所', '工事内容', '数量', '単位', '工種', '金額（税抜）', '原価', '人工費', '材料費', '施工費', '粗利額', '粗利率', '備考'];
+    rows.push(H.map((h) => ({ v: h, s: 'head' })));
+    const headRow = rows.length;
+    r.sections.forEach((sec) => {
+      rows.push([{ v: sec.title, s: 'cat' }]);
+      sec.groups.forEach((g) => g.items.forEach((i, k) => {
+        const c = i.costAmount, b = i.costBd;
+        rows.push([
+          { v: k ? '' : g.name, s: 'text' }, { v: i.name + (i.grade ? `（${i.grade}）` : ''), s: 'textWrap' },
+          { v: i.unit === '一式' ? '' : i.qty, s: 'num' }, { v: i.unit, s: 'text' }, { v: i.trade, s: 'text' },
+          { v: i.amount, s: 'num' }, { v: c == null ? '未設定' : c, s: 'num' },
+          { v: b ? b.labor : '', s: 'num' }, { v: b ? b.mat : '', s: 'num' }, { v: b ? b.sub : '', s: 'num' },
+          { v: c == null ? '' : i.amount - c, s: 'num' }, { v: c == null || !i.amount ? '' : marginPct(i.amount, c) / 100, s: 'pct' },
+          { v: [i.memo, c != null && !b ? '内訳未登録' : ''].filter(Boolean).join('／'), s: 'textWrap' },
+        ]);
+      }));
+    });
+    const manualTrades = r.trades.filter((t) => t.manual && t.amount);
+    if (manualTrades.length) { rows.push([{ v: 'ゴミ出し・処分・諸経費など（原価0として計算）', s: 'cat' }]); manualTrades.forEach((t) => rows.push([{ v: '', s: 'text' }, { v: t.name, s: 'text' }, { v: '', s: 'num' }, { v: '一式', s: 'text' }, { v: t.name, s: 'text' }, { v: t.amount, s: 'num' }, { v: 0, s: 'num' }, { v: '', s: 'num' }, { v: '', s: 'num' }, { v: '', s: 'num' }, { v: t.amount, s: 'num' }, { v: 1, s: 'pct' }, { v: '', s: 'text' }])); }
+    rows.push([]);
+    const tot = (label, v, s) => rows.push([{ v: '', s: 'default' }, { v: label, s: 'textBold' }, '', '', '', { v, s: s || 'numBold' }]);
+    tot('小計（税抜）', r.sub);
+    if (r.discount) { tot('値引き', -r.discount); tot('税抜合計', r.pre); }
+    tot(`消費税（${r.taxRate}%）`, r.tax); tot('合計（税込）', r.total);
+    rows.push([]);
+    tot('原価合計（税抜）', r.costTotal); tot('粗利額（税抜合計 − 原価合計）', r.profit); tot('粗利率', r.marginRate / 100, 'pctBold');
+    tot('原価の内訳　人工費', r.bdTot.labor); tot('　　　　　　材料費', r.bdTot.mat); tot('　　　　　　施工費（業者）', r.bdTot.sub);
+    if (r.bdTot.noneN) tot(`　　　　　　内訳未登録（${r.bdTot.noneN}件）`, r.bdTot.none);
+    if (r.missing) rows.push([{ v: `※ 原価が未設定の項目が ${r.missing} 件あります（原価0として計算）`, s: 'note' }]);
+    if (r.unset) rows.push([{ v: `※ 単価未設定の工事が ${r.unset} 件あります（金額に入っていません・別途）`, s: 'note' }]);
+    rows.push([]);
+    rows.push([{ v: '工種ごと', s: 'cat' }]);
+    rows.push(['', { v: '工種', s: 'head' }, '', '', '', { v: '金額（税抜）', s: 'head' }, { v: '原価', s: 'head' }, '', '', '', { v: '粗利額', s: 'head' }, { v: '粗利率', s: 'head' }]);
+    r.trades.filter((t) => t.amount).forEach((t) => rows.push(['', { v: t.name, s: 'text' }, '', '', '', { v: t.amount, s: 'num' }, { v: t.cost, s: 'num' }, '', '', '', { v: t.amount - t.cost, s: 'num' }, { v: marginPct(t.amount, t.cost) / 100, s: 'pct' }]));
+    const blob = XlsxMini.build({ sheets: [{ name: '原価内訳', rows, headerText: `原価内訳（社外秘）　${st.site || ''}　${settings.company || ''}`, headerRight: today(),
+      cols: [{ w: 14 }, { w: 40 }, { w: 7 }, { w: 6 }, { w: 9 }, { w: 12 }, { w: 11 }, { w: 10 }, { w: 10 }, { w: 10 }, { w: 11 }, { w: 8 }, { w: 30 }],
+      pageSetup: { orientation: 'landscape' }, printTitleRows: [headRow, headRow], freezeRow: headRow }] });
+    XlsxMini.download(blob, `原価内訳_${xlsxSafe(st.site) || '現場未入力'}_${today()}.xlsx`); toast('原価内訳を書き出しました');
+  }
+  $('#cm_xlsx').addEventListener('click', exportCostMasterXlsx);
+  $('#est_xlsx').addEventListener('click', exportEstimateXlsx);
   $('#cm_export').addEventListener('click', async () => {
     const js = await buildExport();
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([js], { type: 'text/javascript' })); a.download = 'prices.js'; document.body.appendChild(a); a.click(); a.remove();
