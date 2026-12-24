@@ -349,7 +349,7 @@
       <button class="bigbtn" id="goOut" type="button"><span class="bi">🏘️</span><span class="bt">外部工事<small>外壁塗装・外構</small></span><span class="ba" id="homeOut"></span><span class="bc">›</span></button>
       <div class="hint" style="text-align:center;margin-top:6px">カチタスに言われた工事を、タップしていくだけで見積ができます。</div>
       <a class="btn sec" id="guideLink" href="guide.html" style="margin-top:14px;text-decoration:none">📖 使い方ガイドを見る</a>
-      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1222-2"></span> <a href="#" id="btnReload">最新版に更新</a></div>
+      <div class="hint" style="text-align:center;margin-top:18px"><span id="appVer" data-build="1224-1"></span> <a href="#" id="btnReload">最新版に更新</a></div>
     </section>
 
     <!-- 内部工事 -->
@@ -465,7 +465,7 @@
 
 <div id="sheet"></div>
 
-<script src="prices.js?v=1222-2"></script>
+<script src="prices.js?v=1224-1"></script>
 <script>
 (function () {
   'use strict';
@@ -498,7 +498,7 @@
     Object.keys(ov).forEach((id) => {
       const it = t.items[id], o = ov[id]; if (!it) return;
       if (it.grades && o.grades) it.grades.forEach((g) => { if (o.grades[g.name] != null) g.price = Number(o.grades[g.name]); });
-      else if (o.price != null) it.price = Number(o.price);
+      else if (o.price != null) { it.price = Number(o.price); if (it.scale && o.priceFixed != null) it.priceFixed = Number(o.priceFixed); }
     });
     return t;
   }
@@ -564,7 +564,7 @@
   const isDoorItem = (it) => /建具|ドアノブ/.test(it.name);
   // 部屋：床㎡ = 帖 × 1.62（リビングは 居室の個数 × 6帖）
   function roomSize(room) {
-    const rt = rtById(room.type), t = rt && rt.living ? Math.max(1, draft.plan.living) * 6 : (rt && rt.defaultTatami) || 6, floor = t * TATAMI_M2;
+    const rt = rtById(room.type), t = Number(room.tatami) > 0 ? Number(room.tatami) : rt && rt.living ? Math.max(1, draft.plan.living) * 6 : (rt && rt.defaultTatami) || 6, floor = t * TATAMI_M2;
     return { floor: r1(floor), cloth: r1(floor * 4 * 1.1), perim: r1(4 * Math.sqrt(floor)), tatami: t };
   }
   const autoQty = (it, scope) => !!it.qtyFrom || (scope === COMMON && (it.unit === '箇所' || it.unit === '枚'));
@@ -583,14 +583,20 @@
     const fl = draft.lines['wh_setsubi|sb_full']; if (!fl || !fl.on) return null;
     return k === true ? { keep: null } : { keep: k.keep };
   }
-  function unitPrice(it, line, id) {
+  // 帖数で変わる項目（和室→洋室化など）：item.scale = { by:'tatami', base:6 }。材料分だけ帖数に比例し、人工分（item.priceFixed）は固定
+  const roomOf = (scope) => draft.rooms.find((r) => r.id === scope) || null;
+  const scaleT = (it, room) => (it && it.scale && it.scale.by === 'tatami' && room) ? roomSize(room).tatami / (Number(it.scale.base) || 6) : null;
+  const scalePrice = (price, fixed, f) => Math.ceil((fixed + Math.max(0, price - fixed) * f) / 100) * 100;
+  function unitPrice(it, line, id, room) {
     const ov = id && fullOv(id);
     if (ov) return ov.keep && P.items[ov.keep] ? Number(P.items[ov.keep].price) || 0 : 0;
     if (it.grades && it.grades.length) {
       const g = it.grades.find((x) => x.name === line.grade) || it.grades[0];
       return Number(g.price) || 0;
     }
-    return Number(it.price) || 0;
+    const p = Number(it.price) || 0, f = scaleT(it, room);
+    if (f != null && f !== 1 && p) return scalePrice(p, Number(it.priceFixed) || 0, f);
+    return p;
   }
   function getLine(key, it, room, scope) {
     let l = draft.lines[key];
@@ -623,7 +629,7 @@
       itemIds.forEach((id) => {
         const it = P.items[id]; if (!it) return;
         const l = draft.lines[scope + '|' + id]; if (!l || !l.on) return;
-        const qty = Number(l.qty) || 0, up = unitPrice(it, l, id), cu = itemCost(it, id, l), ov = fullOv(id), bd = itemCostBd(it, id, l);
+        const rm = roomOf(scope), qty = Number(l.qty) || 0, up = unitPrice(it, l, id, rm), cu = itemCost(it, id, l, rm), ov = fullOv(id), bd = itemCostBd(it, id, l, rm);
         const memo = ov ? (ov.keep ? '設備工事フルに含む（増額分のみ）' : '設備工事フルに含む') : (up ? '' : '単価未設定（別途）');
         rows.push({ name: it.name, trade: tradeOf(id), grade: it.grades ? (l.grade || it.grades[0].name) : '', unit: it.unit, qty, up, amount: qty * up, memo, unset: !ov && !up, costUnit: cu, costAmount: cu == null ? null : qty * cu,
           costBd: bd && cu != null ? { labor: bd.labor * qty, mat: bd.mat * qty, sub: bd.sub * qty, days: bd.days * qty } : null });
@@ -677,7 +683,8 @@
   let currentRoom = null; // 開いている部屋の id（'common' は共通）
   function scopeStat(scope, itemIds) {
     let n = 0, amt = 0;
-    itemIds.forEach((id) => { const it = P.items[id], l = draft.lines[scope + '|' + id]; if (it && l && l.on) { n++; amt += (Number(l.qty) || 0) * unitPrice(it, l, id); } });
+    const rm = roomOf(scope);
+    itemIds.forEach((id) => { const it = P.items[id], l = draft.lines[scope + '|' + id]; if (it && l && l.on) { n++; amt += (Number(l.qty) || 0) * unitPrice(it, l, id, rm); } });
     draft.custom.filter((x) => x.scope === scope).forEach((x) => { n++; amt += (Number(x.qty) || 0) * (Number(x.price) || 0); });
     return { n, amt };
   }
@@ -725,14 +732,14 @@
         chip.innerHTML = `<span class="cn">${esc(label)}</span><span class="cp"></span>`;
         const sel = document.createElement('div'); sel.className = 'sel';
         const upd = () => {
-          const up = unitPrice(it, l, id), qty = Number(l.qty) || 0, ov = fullOv(id);
+          const up = unitPrice(it, l, id, room), qty = Number(l.qty) || 0, ov = fullOv(id);
           const cp = chip.querySelector('.cp');
           // 金額は原価モードのときだけ出す（ふだんは工事名だけ。金額は見積タブで工種ごとに出る）
           cp.textContent = ov && !up ? '設備フルに含む' : !costMode ? '' : ov ? '増額分 ' + yen(up) : up ? yen(up) + (counted ? '/' + it.unit : '') : '単価未設定';
           cp.classList.toggle('unset', costMode && !ov && !up);
           const amt = sel.querySelector('.amt'); if (amt) { amt.textContent = ov && !up ? 'フルに含む' : !costMode ? '' : up ? yen(up * qty) : '単価未設定'; amt.classList.toggle('unset', costMode && !ov && !up); }
           const cl = sel.querySelector('.costline');
-          if (cl && costMode) { const c = itemCost(it, id, l); const cn = costs && costs.items[id] && costs.items[id].note; cl.textContent = ov ? '' : c == null ? '原価 未設定' : `原価 ${yen(c)}${counted ? '/' + it.unit : ''}　粗利 ${fmtPct(marginPct(up, c))}%` + (cn ? `（${cn}）` : ''); }
+          if (cl && costMode) { const c = itemCost(it, id, l, room); const cn = costs && costs.items[id] && costs.items[id].note; cl.textContent = ov ? '' : c == null ? '原価 未設定' : `原価 ${yen(c)}${counted ? '/' + it.unit : ''}　粗利 ${fmtPct(marginPct(up, c))}%` + (cn ? `（${cn}）` : ''); }
         };
         const changed = () => { upd(); if (room) refreshDefaultQty(); saveDraft(); if (onChange) onChange(); refreshTotals(); };
         const build = () => {
@@ -888,7 +895,19 @@
     const room = draft.rooms.find((r) => r.id === currentRoom); if (!room) return;
     const rt = rtById(room.type), first = draft.rooms.find((r) => r.type === room.type) === room;
     backBtn(w);
-    const tt = document.createElement('div'); tt.className = 'room-title'; tt.innerHTML = `<span class="gi">${rt.icon || ''}</span><span class="rt-name">${esc(room.name)}</span>`; w.appendChild(tt);
+    const tat = Number(room.tatami) > 0 ? Number(room.tatami) : null;
+    const tt = document.createElement('div'); tt.className = 'room-title'; tt.innerHTML = `<span class="gi">${rt.icon || ''}</span><span class="rt-name">${esc(room.name)}</span>${tat ? `<span class="hint" style="margin-left:8px">${fmtQty(tat)}帖</span>` : ''}`; w.appendChild(tt);
+    if (rt.askTatami) {
+      const set = document.createElement('div'); set.className = 'gcard'; set.style.padding = '10px 16px 12px';
+      const cur = tat || rt.defaultTatami || 6;
+      set.innerHTML = `<div class="hint" style="margin-bottom:6px">広さ（何帖？）　表替えの枚数・床の㎡・洋室化の材料分がこの帖数で変わります</div>
+        <div class="tchips">${[4.5, 6, 8, 10].map((v) => `<button type="button" data-v="${v}"${v === cur ? ' class="on" style="background:var(--primary);color:#fff;border-color:var(--primary)"' : ''}>${v}帖</button>`).join('')}
+        <span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap"><input class="tat" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="${cur}" style="width:84px;text-align:right;padding:8px"><span style="font-size:14px">帖</span></span></div>`;
+      const setT = (v) => { v = Number(v); if (!(v > 0)) return; room.tatami = v; refreshDefaultQty(); saveDraft(); renderRoomPage(); refreshTotals(); };
+      set.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setT(b.dataset.v)));
+      set.querySelector('.tat').addEventListener('change', (e) => setT(e.target.value));
+      w.appendChild(set);
+    }
     if (rt.living) {
       const set = document.createElement('div'); set.className = 'gcard'; set.style.padding = '6px 16px';
       set.appendChild(counterRow('大きさ（居室何個分？）', () => draft.plan.living, (v) => { draft.plan.living = v; }, 1));
@@ -1105,13 +1124,16 @@
   const marginPct = (sell, cost) => sell > 0 ? (sell - cost) / sell * 100 : 0;
   // 客出し = 原価 ÷ (1 − 粗利率)、100円単位に切り上げ
   const calcSell = (cost) => Math.ceil(cost / (1 - marginTarget / 100) / 100) * 100;
-  function itemCost(it, id, line) {
+  function itemCost(it, id, line, room) {
     if (!costs || !costs.items) return null;
     const ov = fullOv(id);
     if (ov) { if (!ov.keep) return 0; const kc = costs.items[ov.keep]; return kc && kc.cost != null && kc.cost !== '' ? Number(kc.cost) : null; }
     const c = costs.items[id]; if (!c) return null;
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; const v = c.grades && c.grades[g]; return v == null || v === '' ? null : Number(v); }
-    return c.cost == null || c.cost === '' ? null : Number(c.cost);
+    if (c.cost == null || c.cost === '') return null;
+    const f = scaleT(it, room);
+    if (f != null && f !== 1) { const b = bdParts(c.bd); return b ? b.labor + b.sub + b.mat * f : Number(c.cost) * f; } // 内訳が無ければ全額を比例
+    return Number(c.cost);
   }
   // 原価の内訳（人工・材料費・施工費）。bd = { days, rate, mat, sub }。無い項目は null
   const BD_RATE = 25000; // 人工単価の初期値（大工 1人工）
@@ -1123,13 +1145,15 @@
     const labor = days * rate, mat = bdNum(b.mat), sub = bdNum(b.sub);
     return { days, rate, labor, mat, sub, total: labor + mat + sub };
   }
-  function itemCostBd(it, id, line) {
+  function itemCostBd(it, id, line, room) {
     if (!costs || !costs.items) return null;
     const ov = fullOv(id);
     if (ov) { if (!ov.keep) return null; const kc = costs.items[ov.keep]; return kc ? bdParts(kc.bd) : null; }
     const c = costs.items[id]; if (!c) return null;
     if (it.grades) { const g = line ? (line.grade || it.grades[0].name) : it.grades[0].name; return bdParts(c.gbd && c.gbd[g]); }
-    return bdParts(c.bd);
+    const b = bdParts(c.bd), f = scaleT(it, room);
+    if (b && f != null && f !== 1) { const mat = b.mat * f; return Object.assign({}, b, { mat, total: b.labor + b.sub + mat }); }
+    return b;
   }
   const bdText = (b) => { // 見積画面用：人工は0でも出す。材料・施工は0なら省く
     const L = ['人工 ' + yen(b.labor) + (b.days ? '（' + fmtQty(b.days) + '人工）' : '')]; if (b.mat) L.push('材料 ' + yen(b.mat)); if (b.sub) L.push('施工 ' + yen(b.sub));
@@ -1161,7 +1185,7 @@
   let persistTimer;
   function persistMaster() {
     const ov = {};
-    Object.keys(P.items).forEach((id) => { const it = P.items[id]; ov[id] = it.grades ? { grades: Object.fromEntries(it.grades.map((g) => [g.name, g.price])) } : { price: it.price }; });
+    Object.keys(P.items).forEach((id) => { const it = P.items[id]; ov[id] = it.grades ? { grades: Object.fromEntries(it.grades.map((g) => [g.name, g.price])) } : { price: it.price }; if (it.scale) ov[id].priceFixed = it.priceFixed; });
     lsSet(LS.priceOv, ov); lsSet(LS.margin, marginTarget);
     clearTimeout(persistTimer);
     persistTimer = setTimeout(async () => { try { lsSet(LS.costEnc, await encryptJSON(costs, passphrase)); } catch (e) { console.error(e); } }, 300);
@@ -1174,6 +1198,8 @@
     (P.exterior || []).forEach((g) => g.items.forEach((id) => add(id, '2 外部工事', g.name)));
     return m;
   }
+  // 帖数で変わる項目：人工＋施工費ぶんの客出し（固定分）も一緒に更新
+  function setFixed(id, it, r) { if (!it.scale || r.grade) return; const b = bdParts(costs.items[id] && costs.items[id].bd); it.priceFixed = b ? calcSell(b.labor + b.sub) : 0; }
   function renderCostMaster() {
     const w = $('#costMaster'); if (!w) return;
     if (!costMode || !costs) { w.innerHTML = ''; return; }
@@ -1193,7 +1219,7 @@
       rows.forEach((r) => {
         const el = document.createElement('div'); el.className = 'cm';
         const cn = (costs.items[id] && costs.items[id].note) || '';
-        el.innerHTML = `<div class="cm-t">${esc(it.name)}<span class="g">${esc(it.unit)}${r.grade ? ' ・ ' + esc(r.grade) : ''}</span></div>
+        el.innerHTML = `<div class="cm-t">${esc(it.name)}<span class="g">${esc(it.unit)}${r.grade ? ' ・ ' + esc(r.grade) : ''}${it.scale ? `　${esc(String(it.scale.base || 6))}帖基準（材料は帖数で比例・人工は固定）` : ''}</span></div>
           <div class="cm-bd">
             <label class="lb wide">人工（人数 × 1人工の単価）<span class="lab"><input class="bd_days" type="number" inputmode="decimal" min="0" step="0.5" placeholder="人数">人 ×<input class="bd_rate" type="number" inputmode="numeric" min="0" placeholder="${BD_RATE}">円<span class="labor"></span></span></label>
             <label class="lb">材料費<input class="bd_mat" type="number" inputmode="numeric" min="0" placeholder="0"></label>
@@ -1220,7 +1246,7 @@
           else { const m = marginPct(sp, c); pct.innerHTML = '粗利 ' + fmtPct(m) + '%' + (man ? '<br><a href="#" class="auto" style="font-size:11px">自動に戻す</a>' : ''); pct.className = 'pct' + (man ? ' manual' : '') + (m < marginTarget - 0.05 ? ' low' : ''); }
           const a = pct.querySelector('.auto'); if (a) a.addEventListener('click', (e) => { e.preventDefault(); setManual(id, r.grade, false); const cc = r.getCost(); if (cc != null) r.setPrice(calcSell(cc)); show(); persistMaster(); });
         };
-        const applyCost = (v) => { r.setCost(v); if (v != null && !isManual(id, r.grade)) r.setPrice(calcSell(v)); show(); persistMaster(); };
+        const applyCost = (v) => { r.setCost(v); if (v != null && !isManual(id, r.grade)) { r.setPrice(calcSell(v)); setFixed(id, it, r); } show(); persistMaster(); };
         cIn.addEventListener('input', () => { if (cIn.readOnly) return; applyCost(cIn.value === '' ? null : Number(cIn.value)); });
         Object.keys(bdIn).forEach((k) => bdIn[k].addEventListener('input', () => {
           const b = Object.assign({}, r.getBd() || {}); if (bdIn[k].value === '') delete b[k]; else b[k] = Number(bdIn[k].value);
@@ -1239,7 +1265,7 @@
   $('#cm_margin').addEventListener('change', () => { marginTarget = Number($('#cm_margin').value) || 17; persistMaster(); renderCostMaster(); });
   $('#cm_recalc').addEventListener('click', () => {
     if (!confirm(`手動設定を除くすべての項目の客出し単価を、粗利率 ${marginTarget}% で計算し直しますか？`)) return;
-    Object.keys(P.items).forEach((id) => { const it = P.items[id]; if (it.grades) it.grades.forEach((g) => { const c = costs.items[id] && costs.items[id].grades ? costs.items[id].grades[g.name] : null; if (c != null && c !== '' && !isManual(id, g.name)) g.price = calcSell(Number(c)); }); else { const c = costs.items[id] ? costs.items[id].cost : null; if (c != null && c !== '' && !isManual(id, '')) it.price = calcSell(Number(c)); } });
+    Object.keys(P.items).forEach((id) => { const it = P.items[id]; if (it.grades) it.grades.forEach((g) => { const c = costs.items[id] && costs.items[id].grades ? costs.items[id].grades[g.name] : null; if (c != null && c !== '' && !isManual(id, g.name)) g.price = calcSell(Number(c)); }); else { const c = costs.items[id] ? costs.items[id].cost : null; if (c != null && c !== '' && !isManual(id, '')) { it.price = calcSell(Number(c)); setFixed(id, it, { grade: '' }); } } });
     persistMaster(); renderCostDependent(); toast('再計算しました');
   });
   async function buildExport() {
